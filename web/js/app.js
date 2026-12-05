@@ -54,13 +54,13 @@ const VARSAYILAN_AYARLAR = Object.freeze({
   analizFps: 10,
   model: 'movenet',
   yakinlas: true,
-  kontrast: false,
+  kontrast: true,
   ses: true,
   tumIskeletler: true,
 });
 
 const durum = {
-  ayarlar: { ...VARSAYILAN_AYARLAR, ...depo.oku('ayarlar.v2', {}) },
+  ayarlar: { ...VARSAYILAN_AYARLAR, ...depo.oku('ayarlar.v3', {}) },
   bolge: depo.oku('bolge', null),
   koltuk: depo.oku('koltuk', null),
   kaynak: null,          // 'dosya' | 'kamera' | 'ekran'
@@ -372,7 +372,7 @@ async function analizEt() {
 
   // 3) Takip ve vardiyacı seçimi
   const izler = takipci.guncelle(tespitler, t);
-  const vardiyaci = vardiyaciSec(izler, durum.bolge, durum.oncekiVardiyaciId);
+  const vardiyaci = vardiyaciSec(izler, durum.bolge, durum.oncekiVardiyaciId, 3);
   durum.oncekiVardiyaciId = vardiyaci?.id ?? durum.oncekiVardiyaciId;
 
   // 4) Hareket: piksel farkı + iskelet yer değiştirmesi
@@ -795,7 +795,7 @@ function ayarlariFormaYaz() {
 }
 
 function ayarlariUygula(modelDegisti = false) {
-  depo.yaz('ayarlar.v2', durum.ayarlar);
+  depo.yaz('ayarlar.v3', durum.ayarlar);
   dikkat.ayarla(durum.ayarlar);
   ses.ayarla(durum.ayarlar.ses);
   cizelge.ayarla(oturum, durum.ayarlar.hareketEsik);
