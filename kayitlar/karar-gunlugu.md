@@ -38,3 +38,12 @@ Her karar: tarih, karar, gerekçe, alternatifler.
 ### 2026-12-06 — Kişi tespit edilemediğinde sayaç durmaz
 - **Karar:** Vardiyacı birkaç kare tespit edilemezse "mevcut" sayılmaya devam eder ve hareketsizlik sayacı işler. "Görünmüyor" ancak 2,5 sn kesintisiz sürerse kesinleşir.
 - **Gerekçe:** Uyuklayan kişinin iskeleti daha zor tespit edilir. Tek karelik kaçırma sayacı sıfırlamamalı.
+
+### 2026-12-06 — Varsayılan model MoveNet + IR kontrast
+- **Karar:** Varsayılan iskelet modeli MoveNet MultiPose, IR kontrast iyileştirmesi varsayılan olarak açık. MediaPipe Pose seçenek olarak kalıyor.
+- **Gerekçe:** Örnek videoda MediaPipe kişiyi yüzden bulduğu için yukarıdan/arkadan bakan kamerada zayıf kaldı ve iskeleti ters kurdu (duruş hep "eğilmiş"). Kontrast iki modelde de tespiti belirgin artırdı. Ölçüm tablosu: `docs/ornek-video-analizi.md`.
+- **Çekince:** Ölçüm, telefonla monitörden çekilmiş videoyla yapıldı. NVR kaydıyla tekrarlanacak.
+
+### 2026-12-06 — Yeni kişi 3 görülmeden vardiyacı sayılmaz
+- **Karar:** Takipteki yeni bir iz en az 3 analizde görülmeden vardiyacı adayı olmaz.
+- **Gerekçe:** Boş sahnede modeller zaman zaman tek karelik hayalet kişiler üretiyor.

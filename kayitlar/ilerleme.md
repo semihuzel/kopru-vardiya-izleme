@@ -16,3 +16,6 @@
   - Model kişiyi birkaç kare kaçırınca hareketsizlik sayacının sıfırlanması engellendi.
   - Repo herkese açık yapıldı, GitHub Pages + Actions (önce test, sonra yayın) kuruldu.
   - **Sıradaki:** NVR'dan doğrudan alınmış kayıtlarla duruş doğruluğunu ve eşikleri ölçmek.
+- **Canlı sitede gerçek modelle ilk ölçüm** (örnek video): MediaPipe Pose bu açıda kişiyi çoğu karede bulamadı ve bulduğunda iskeleti ters kurdu. MoveNet MultiPose eklendi, 4 ayar karşılaştırıldı (`docs/ornek-video-analizi.md`). Varsayılan: MoveNet + IR kontrast. Yanlış tespitlere karşı "en az 3 görülme" kuralı eklendi.
+  - Videonun başa sarılınca aynı bölümü iki kez saymaması için başa sarma yeni oturum başlatıyor.
+  - **Sıradaki:** NVR kaydıyla tespit oranını yeniden ölçmek. Düşük kalırsa YOLO-pose (ONNX Runtime Web) denemek.
