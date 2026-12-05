@@ -1,0 +1,20 @@
+# Görüntü ve veri (mürettebat görüntüleri asla repoya girmez)
+data/
+*.mp4
+*.avi
+*.mkv
+*.db
+*.sqlite
+reports_out/
+
+# Modeller
+*.pt
+*.onnx
+*.engine
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
