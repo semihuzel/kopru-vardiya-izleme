@@ -79,9 +79,11 @@ export function referansNokta(iz) {
  * Vardiyacıyı seçer.
  * Bölge tanımlıysa yalnızca referans noktası bölge içindeki kişiler aday olur.
  * Önceki vardiyacı hâlâ aday ise o korunur (yapışkan seçim); yoksa en büyük kutu seçilir.
+ * `minGorulme`: tek karelik yanlış tespitleri elemek için yeni bir iz en az bu kadar
+ * analizde görülmeden aday olamaz (önceki vardiyacı için uygulanmaz).
  */
-export function vardiyaciSec(izler, bolge, oncekiId = null) {
-  let adaylar = izler.filter((iz) => iz.simdi);
+export function vardiyaciSec(izler, bolge, oncekiId = null, minGorulme = 1) {
+  let adaylar = izler.filter((iz) => iz.simdi && (iz.gorulme >= minGorulme || iz.id === oncekiId));
   if (Array.isArray(bolge) && bolge.length >= 3) {
     adaylar = adaylar.filter((iz) => noktaCokgende(referansNokta(iz), bolge));
   }
