@@ -199,6 +199,11 @@ test('takip: vardiyacı bölgeye göre seçilir ve yapışkandır', () => {
   assert.equal(vardiyaciSec(izler, null).id, izler[0].id, 'bölge yoksa en büyük kutu (oturanın kutusu daha geniş)');
   assert.equal(vardiyaciSec(izler, null, izler[1].id).id, izler[1].id, 'önceki vardiyacı korunur');
 
+  assert.equal(vardiyaciSec(izler, bolge, null, 3), null, 'yeni iz 3 kez görülmeden seçilmez');
+  tk.guncelle([otur, yuruyen], 0.1);
+  const izler3 = tk.guncelle([otur, yuruyen], 0.2);
+  assert.equal(vardiyaciSec(izler3, bolge, null, 3).id, izler[0].id, '3. görülmede seçilir');
+
   const bosBolge = [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 0.1 }];
   assert.equal(vardiyaciSec(izler, bosBolge), null);
 });
