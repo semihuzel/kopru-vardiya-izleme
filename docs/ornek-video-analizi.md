@@ -28,3 +28,21 @@ Video monitörün telefonla çekilmiş hali. Parlama, renk kayması, moiré ve e
 - **Vardiyacı bölgesi (ROI)** kurulum ekranında çizilecek. Takip edilen kişi bu bölgedeyse vardiyacı sayılır.
 - Pose tabanlı yaklaşım birincil yöntem olarak öne çıktı. Siluet/bölge yöntemi yedek olarak kalıyor.
 - Canlı bağlantı için Hikvision RTSP biçimi (doğrulanacak): `rtsp://<kullanıcı>:<şifre>@<NVR-IP>:554/Streaming/Channels/501` (kanal 5, ana akış; `502` alt akış).
+
+## Model karşılaştırması (canlı test panelinde, 2026-12-06)
+
+Aynı 20 sn'lik video dört ayarla oynatıldı, her analiz karesinde kişi bulunup bulunmadığı kaydedildi. Vardiya bölgesi çizilmeden, ~10 kare/sn.
+
+| Model | Oturan kişi (0–2,5 sn) | Yürüyen iki kişi (2,5–8 sn) | Boş sahne (8–14 sn, yanlış tespit) | Son bölüm (14–21 sn) | Duruş çıktısı |
+|---|---|---|---|---|---|
+| MoveNet MultiPose | %0 | %23 | %0 | %12 | dağınık |
+| **MoveNet + IR kontrast** | %55 | **%76** | %24 | %22 | çoğunlukla Ayakta (yürüyenler için doğru) |
+| MediaPipe Pose (tam) | %17 | %20 | %29 | %49 | hep Eğilmiş |
+| MediaPipe + IR kontrast | %100 | %62 | %40 | %63 | hep Eğilmiş |
+
+**Sonuçlar**
+- IR kontrast iyileştirmesi iki modelde de tespiti belirgin artırıyor → varsayılan olarak açık.
+- MediaPipe kişiyi daha sık buluyor ama bu açıda iskeleti ters kuruyor (gövde eğimi ~150°: omuzlar kalçanın altında). Duruş tespiti bu yüzden kullanılamaz. Kişiyi önce yüzden bulduğu için arkadan/yukarıdan bakan kamerada zayıf. Boş sahnede en çok yanlış tespiti de o veriyor.
+- MoveNet daha tutarlı iskelet veriyor → varsayılan model. MediaPipe seçenek olarak duruyor.
+- Boş sahnedeki yanlış tespitlere karşı: bir kişi en az 3 analizde görülmeden vardiyacı sayılmıyor. Vardiya bölgesi çizildiğinde bölge dışı tespitler zaten elenir.
+- **Bu ölçüm, telefonla monitörden çekilmiş video üzerinde yapıldı. Kesin karar NVR kaydıyla verilecek.** Gerçek kayıtta da tespit oranı düşük kalırsa sonraki adım, kişi bulucusu ayrı olan daha güçlü bir modele (ör. YOLO-pose, ONNX Runtime Web ile tarayıcıda) geçmek.
