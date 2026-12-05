@@ -6,7 +6,7 @@ import { DURUS, DURUS_ETIKET, ozellikler, durusBelirle, Kalibrasyon, DurusYumusa
 import { DikkatIzleyici, BasIzleyici, IskeletHareketi, aktiviteHesapla, VARSAYILAN_ESIKLER, SEVIYE, SEVIYE_ETIKET } from './core/dikkat.js';
 import { Oturum, OLAY_ETIKET, sureYaz } from './core/kayit.js';
 import { griyeCevir, hareketOrani } from './core/hareket.js';
-import { PozModeli } from './poz.js';
+import { PozModeli, MODEL_ADI } from './poz.js';
 import { Cizelge, TEMALAR } from './cizelge.js';
 import { raporAc } from './rapor.js';
 import { AlarmSesi } from './ses.js';
@@ -52,7 +52,7 @@ const depo = {
 const VARSAYILAN_AYARLAR = Object.freeze({
   ...VARSAYILAN_ESIKLER,
   analizFps: 10,
-  model: 'full',
+  model: 'movenet',
   yakinlas: true,
   kontrast: false,
   ses: true,
@@ -60,7 +60,7 @@ const VARSAYILAN_AYARLAR = Object.freeze({
 });
 
 const durum = {
-  ayarlar: { ...VARSAYILAN_AYARLAR, ...depo.oku('ayarlar', {}) },
+  ayarlar: { ...VARSAYILAN_AYARLAR, ...depo.oku('ayarlar.v2', {}) },
   bolge: depo.oku('bolge', null),
   koltuk: depo.oku('koltuk', null),
   kaynak: null,          // 'dosya' | 'kamera' | 'ekran'
@@ -107,7 +107,7 @@ async function modeliHazirla() {
   el.modelDurum.className = 'cip';
   try {
     await model.yukle(durum.ayarlar.model);
-    el.modelDurum.textContent = `Model hazır · ${model.islemci}`;
+    el.modelDurum.textContent = `${MODEL_ADI[model.tur] ?? model.tur} · ${model.islemci}`;
     el.modelDurum.className = 'cip hazir';
     return true;
   } catch (e) {
@@ -269,7 +269,15 @@ el.video.addEventListener('ended', () => {
   olayListesiniCiz();
   cizelge.ciz();
 });
+el.video.addEventListener('loadedmetadata', zamanCubugunuGuncelle);
 el.video.addEventListener('seeking', () => {
+  // Başa sarılınca yeni oturum başlar; aynı bölüm iki kez sayılmasın.
+  if (el.video.currentTime < 0.5 && oturum.ornekler.length) {
+    yeniOturum(oturum.kaynakAdi, false);
+    oturum.olay({ t: 0, tur: 'bilgi', aciklama: 'Video baştan oynatıldı, yeni oturum' });
+    olayListesiniCiz();
+    return;
+  }
   // Zaman sıçramasında sayaçlara süre eklenmesin.
   oturum.kesinti();
   dikkat.kesinti();
@@ -309,10 +317,11 @@ function dongu() {
     const fark = simdi - durum.sonAnaliz;
     durum.sonAnaliz = simdi;
     durum.fps = durum.fps * 0.8 + (1000 / fark) * 0.2;
-    try {
-      analizEt();
-    } catch (e) {
-      console.error('Analiz hatası', e);
+    if (!durum.analizde) {
+      durum.analizde = true;
+      analizEt()
+        .catch((e) => console.error('Analiz hatası', e))
+        .finally(() => { durum.analizde = false; });
     }
   }
   katmaniCiz();
@@ -332,7 +341,7 @@ function islemAlani() {
   return { x: 0, y: 0, w: 1, h: 1 };
 }
 
-function analizEt() {
+async function analizEt() {
   const t = simdikiZaman();
   const vw = el.video.videoWidth, vh = el.video.videoHeight;
 
@@ -349,8 +358,12 @@ function analizEt() {
   islemCtx.drawImage(el.video, sx, sy, sw, sh, 0, 0, cw, ch);
   islemCtx.filter = 'none';
 
+  // Hareket ölçümü için aynı karenin küçük gri kopyası (tespit beklenirken video ilerleyebilir).
+  hareketCtx.drawImage(el.video, 0, 0, hareketTuvali.width, hareketTuvali.height);
+  const gri = griyeCevir(hareketCtx.getImageData(0, 0, hareketTuvali.width, hareketTuvali.height).data, hareketTuvali.width, hareketTuvali.height);
+
   // 2) İskelet tespiti, koordinatlar tüm kareye geri çevrilir.
-  const kisiler = model.tespit(islemTuvali).map((lm) =>
+  const kisiler = (await model.tespit(islemTuvali)).map((lm) =>
     lm.map((p) => ({ x: alan.x + p.x * alan.w, y: alan.y + p.y * alan.h, v: p.v })),
   );
   const tespitler = kisiler
@@ -363,8 +376,6 @@ function analizEt() {
   durum.oncekiVardiyaciId = vardiyaci?.id ?? durum.oncekiVardiyaciId;
 
   // 4) Hareket: piksel farkı + iskelet yer değiştirmesi
-  hareketCtx.drawImage(el.video, 0, 0, hareketTuvali.width, hareketTuvali.height);
-  const gri = griyeCevir(hareketCtx.getImageData(0, 0, hareketTuvali.width, hareketTuvali.height).data, hareketTuvali.width, hareketTuvali.height);
   // Kamera sarsıntısı, IR geçişi veya otomatik pozlama tüm kareyi değiştirir; bu ortak değişim
   // kişinin kutusundaki değişimden çıkarılır. Yalnız kişi hareket ederse fark kalır.
   let piksel = null, pikselTum = null;
@@ -642,7 +653,8 @@ function katmaniCiz() {
         katmanCtx.lineWidth = 3;
         katmanCtx.strokeRect(k.x * w, k.y * h, k.w * w, k.h * h);
       }
-      etiketCiz(`Vardiyacı · ${DURUS_ETIKET[s.kararli]}`, s.vardiyaci.kutu, w, h, '#efefef', '#0b0b0b');
+      const gosterilen = s.kararli === DURUS.YOK || s.kararli === DURUS.BELIRSIZ ? s.ham.durum : s.kararli;
+      etiketCiz(`Vardiyacı · ${DURUS_ETIKET[gosterilen]}`, s.vardiyaci.kutu, w, h, '#efefef', '#0b0b0b');
       const r = referansNokta(s.vardiyaci);
       katmanCtx.strokeStyle = '#efefef';
       katmanCtx.lineWidth = 2;
@@ -783,7 +795,7 @@ function ayarlariFormaYaz() {
 }
 
 function ayarlariUygula(modelDegisti = false) {
-  depo.yaz('ayarlar', durum.ayarlar);
+  depo.yaz('ayarlar.v2', durum.ayarlar);
   dikkat.ayarla(durum.ayarlar);
   ses.ayarla(durum.ayarlar.ses);
   cizelge.ayarla(oturum, durum.ayarlar.hareketEsik);
