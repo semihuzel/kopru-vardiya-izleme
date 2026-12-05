@@ -1,10 +1,10 @@
 # Kaptana Sorulacaklar
 
 ## Kamera ve görüntü
-- [ ] Kamera markası/modeli? Çözünürlük ve FPS?
-- [ ] Görüntüye nasıl erişiliyor: RTSP adresi, NVR, sadece monitör?
-- [ ] Gündüz ve gece (IR) birkaç dakikalık **örnek video** alınabilir mi? (oturma, ayakta, uzun süre hareketsiz kalma örnekleri dahil)
-- [ ] Kameranın kadrajında vardiyacının koltuğu ve ayakta durduğu alan tam görünüyor mu?
+- [x] Kamera markası: **Hikvision** (model bilinmiyor). Kamera ya da NVR üzerindeki etiketin fotoğrafı yeterli
+- [ ] Görüntüye nasıl erişiliyor: NVR'ın IP adresi, RTSP açık mı?
+- [~] Örnek video: telefonla çekilmiş 20 sn'lik gece videosu geldi. **NVR'dan doğrudan dışa aktarılmış** 10–15 dk'lık kayıtlar gerekli (bkz. `ornek-video-analizi.md`)
+- [x] Kadraj: koltuk ve konsol net görünüyor. Kamera eğik açılı
 
 ## Ortam ve donanım
 - [ ] Köprüüstünde sistemi çalıştıracak bir bilgisayar var mı, yoksa ayrı cihaz mı takılmalı?
