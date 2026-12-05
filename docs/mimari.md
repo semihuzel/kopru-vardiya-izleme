@@ -1,4 +1,4 @@
-# Önerilen Mimari (taslak — onay bekliyor)
+# Mimari
 
 ## İşlem hattı
 
@@ -68,3 +68,21 @@ kopru-vardiya-izleme/
 - Köprüüstündeki mevcut PC / NVR'dan RTSP ile okuyup mini PC'de işlemek
 - Jetson Orin Nano / benzeri kenar cihazı
 - Seçim, kamera modeli ve gemideki imkânlara göre yapılacak (bkz. açık sorular).
+
+## Aşama 1: tarayıcı test paneli (2026-12-06)
+
+Gemideki kalıcı kurulumdan önce yöntemi gerçek kayıtlarla denemek için işlem hattının tamamı tarayıcıda çalışan bir test paneline taşındı (`web/`). Modüllerin karşılıkları:
+
+| Hattaki adım | Test panelinde |
+|---|---|
+| [1] Görüntü alma | `app.js`: video dosyası, kamera, ekran paylaşımı |
+| [2] Ön işleme | `app.js`: vardiya bölgesine yakınlaştırma, isteğe bağlı IR kontrast filtresi |
+| [3] Kişi tespiti + takip | `poz.js` (MediaPipe Pose) + `core/takip.js` |
+| [4] Duruş sınıflama | `core/durus.js` (kurallar + kalibrasyon + yumuşatma) |
+| [5] Hareketsizlik & uyuklama | `core/hareket.js` + `core/dikkat.js` |
+| [6] Alarm | `ses.js` + panel |
+| [7] Olay kaydı | `core/kayit.js` (yalnız bellekte; görüntü saklanmaz) |
+| [8] Canlı panel | `index.html`, `app.js` |
+| [9] Zaman çizelgesi + rapor | `cizelge.js`, `rapor.js` (yazdır / PDF), CSV |
+
+`core/` klasörü tarayıcıya bağımlı değildir ve `tests/` altında node ile test edilir. Gemide kalıcı çalışacak sürüm (Python veya aynı JS çekirdeğiyle masaüstü uygulama) bu çekirdeğin davranışını referans alacak.
