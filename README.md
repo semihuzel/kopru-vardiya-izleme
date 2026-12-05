@@ -17,8 +17,8 @@ Her şey tarayıcıda, kullanıcının bilgisayarında çalışır. Görüntü h
 | Adım | Nasıl |
 |---|---|
 | Görüntü kaynağı | Video dosyası (NVR'dan dışa aktarılmış), bilgisayara bağlı kamera ya da **ekran paylaşımı** (Hikvision istemcisi veya NVR web arayüzü açıkken) |
-| Kişi tespiti | MediaPipe Pose Landmarker (33 noktalı iskelet), aynı karede en fazla 4 kişi |
-| Vardiyacı | Kurulumda çizilen **vardiya bölgesindeki** kişi. Bölge dışındakiler (gözcü, geçen biri) sayılmaz. Kişiye oturum boyunca sabit numara verilir, kimlik tanıma yapılmaz |
+| Kişi tespiti | Varsayılan **MoveNet MultiPose** (kişiyi tüm vücuttan bulur, yukarıdan bakan kamerada daha tutarlı). Seçenek olarak MediaPipe Pose. Varsayılan olarak IR kontrast iyileştirmesi açık. Karşılaştırma: [docs/ornek-video-analizi.md](docs/ornek-video-analizi.md) |
+| Vardiyacı | Kurulumda çizilen **vardiya bölgesindeki** kişi. Bölge dışındakiler (gözcü, geçen biri) sayılmaz. Yeni bir kişi en az 3 analizde görülmeden seçilmez (tek karelik yanlış tespitlere karşı). Kişiye oturum boyunca sabit numara verilir, kimlik tanıma yapılmaz |
 | Yakınlaştırma | Vardiya bölgesi çizilince model yalnızca o bölgeyi büyüterek işler. Düşük çözünürlüklü kamerada doğruluğu artırır |
 | Duruş | Ayakta / Oturuyor / Eğilmiş-diğer / Görünmüyor. Varsayılan olarak kalça-diz açıları ve gövde eğimiyle karar verilir. **Kalibrasyon** (birkaç saniyelik "şu an oturuyor / ayakta" örneği) ile kamera açısına göre öğretilebilir |
 | Hareketsizlik | Kişinin kutusundaki piksel değişimi + iskeletin 1 saniyelik yer değiştirmesi. Tüm karedeki ortak değişim (sarsıntı, IR geçişi, pozlama) çıkarılır |
@@ -30,7 +30,7 @@ Varsayılan eşikler: hareketsizlik 45 sn dikkat, 90 sn alarm, alarmdan 60 sn so
 
 ## Panelle test etme
 
-1. Siteyi Chrome veya Edge'de aç. İlk açılışta model (~10 MB) bir kez indirilir.
+1. Siteyi Chrome veya Edge'de aç. İlk açılışta model bir kez indirilir (birkaç MB, 10–30 sn).
 2. **Video dosyası aç** ile NVR kaydını seç. Hızı 4× veya 8× yaparak uzun kayıtları kısa sürede taratabilirsin.
 3. **Vardiya bölgesi çiz**: konsolun ve koltuğun çevresine tıkla, çift tıklayarak bitir.
 4. Bacaklar konsol arkasında kalıyorsa **Koltuk bölgesi çiz**.
@@ -45,7 +45,7 @@ web/                    test paneli (GitHub Pages'te yayınlanır)
 ├── css/app.css
 └── js/
     ├── app.js          kaynaklar, analiz döngüsü, çizim, panel
-    ├── poz.js          MediaPipe Pose yükleme ve çalıştırma
+    ├── poz.js          iskelet modelleri (MoveNet, MediaPipe) yükleme ve çalıştırma
     ├── cizelge.js      zaman çizelgesi (ekran ve rapor)
     ├── rapor.js        yazdırılabilir vardiya raporu
     ├── ses.js          kademeli sesli alarm
@@ -73,6 +73,7 @@ python3 -m http.server -d web    # yerelde http://localhost:8000
 ## Bilinen sınırlamalar
 
 - **Kişi hiç tespit edilemezse** (ör. başını konsola koyup tamamen kapanmışsa) sistem 2,5 sn sonra "görünmüyor" der ve hareketsizlik alarmı yerine 120 sn'lik "bölge boş" uyarısı devreye girer. Gerçek kayıtlarla ölçülüp gerekirse ayrı bir kural eklenecek.
+- Bu kamera açısı hazır iskelet modelleri için zor: örnek videoda en iyi ayarla bile kişi karelerin ancak %55–76'sında bulundu. Gerçek NVR kaydıyla yeniden ölçülecek. Yetersiz kalırsa daha güçlü bir modele geçilecek.
 - Eğik açılı kamerada kural tabanlı duruş tespiti yanılabilir. Kalibrasyon önerilir.
 - Elde tutulan telefonla monitörden çekilmiş video gerçek kamera görüntüsünü yansıtmaz. Test için NVR'dan doğrudan dışa aktarılmış kayıt gerekir.
 - H.265 (HEVC) kodlu kayıtlar bazı tarayıcılarda açılmaz. Bu durumda NVR'dan H.264 olarak dışa aktarmak ya da dönüştürmek gerekir.
