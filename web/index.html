@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Köprüüstü Vardiya İzleme · Test</title>
+  <meta name="description" content="Köprüüstü CCTV görüntüsünden vardiyacının oturma/ayakta sürelerini kaydeden ve hareketsizlik/uyuklamayı uyaran test paneli. Görüntü cihazdan çıkmaz.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23191919'/%3E%3Cpath d='M6 21h20l-3 4H9z' fill='%2300a888'/%3E%3Cpath d='M15 7h2v12h-2z' fill='%23efefef'/%3E%3Cpath d='M17 8l7 9h-7z' fill='%23338ced'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="ust">
+    <div class="baslik">
+      <h1>Köprüüstü Vardiya İzleme</h1>
+      <p class="alt-baslik">Test paneli · Görüntü bu cihazda işlenir, hiçbir yere gönderilmez</p>
+    </div>
+    <div class="ust-sag">
+      <span id="modelDurum" class="cip">Model bekliyor</span>
+      <label class="anahtar" title="Köprüüstünde gece görüşünü korumak için ekranı kırmızı tonlara çevirir">
+        <input type="checkbox" id="geceModu"> Gece görüşü
+      </label>
+    </div>
+  </header>
+
+  <main class="duzen">
+    <section class="sahne-alan" aria-label="Görüntü">
+      <div class="cubuk">
+        <label class="dugme">
+          <input type="file" id="dosyaSec" accept="video/*" hidden>
+          Video dosyası aç
+        </label>
+        <button id="kameraBtn" type="button">Kamera</button>
+        <button id="ekranBtn" type="button" title="Bilgisayarda açık olan Hikvision istemcisini veya NVR web arayüzünü paylaşmak için">Ekranı paylaş</button>
+        <select id="kameraSec" hidden aria-label="Kamera seç"></select>
+        <span id="kaynakAdi" class="soluk kaynak-adi"></span>
+      </div>
+
+      <div class="sahne-kap">
+        <div class="sahne" id="sahne">
+          <video id="video" playsinline muted></video>
+          <canvas id="katman"></canvas>
+          <div id="bosSahne" class="bos-sahne">
+            <h2>Başlamak için bir görüntü kaynağı seç</h2>
+            <ol>
+              <li><strong>Video dosyası:</strong> NVR'dan dışa aktarılmış kayıt (MP4). Hızlandırarak test edebilirsin.</li>
+              <li><strong>Kamera:</strong> bilgisayara bağlı bir kamera.</li>
+              <li><strong>Ekranı paylaş:</strong> Hikvision istemcisinde açık olan canlı görüntü.</li>
+            </ol>
+            <p>Sonra <strong>vardiya bölgesini</strong> çiz: vardiyacının durduğu konsol ve koltuk alanı. Bu bölge dışındaki kişiler sayılmaz.</p>
+          </div>
+          <div id="cizimIpucu" class="cizim-ipucu" hidden></div>
+        </div>
+      </div>
+
+      <div class="oynatici" id="oynatici" hidden>
+        <button id="oynatBtn" type="button" class="birincil">Oynat</button>
+        <input type="range" id="zamanCubugu" min="0" max="1000" value="0" step="1" aria-label="Videoda konum">
+        <span id="zamanYazi" class="sayi">00:00 / 00:00</span>
+        <label class="soluk">Hız
+          <select id="hizSec" aria-label="Oynatma hızı">
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="cubuk bolge-cubugu">
+        <span class="etiket">Bölgeler</span>
+        <button id="bolgeCizBtn" type="button">Vardiya bölgesi çiz</button>
+        <button id="koltukCizBtn" type="button" title="İsteğe bağlı. Bacaklar konsol arkasında kalıyorsa, kalçası bu bölgede olan kişi oturuyor sayılır.">Koltuk bölgesi çiz</button>
+        <button id="bolgeBitirBtn" type="button" class="birincil" hidden>Bitir</button>
+        <button id="bolgeIptalBtn" type="button" hidden>Vazgeç</button>
+        <button id="bolgeTemizleBtn" type="button" class="sade">Bölgeleri sil</button>
+        <span id="bolgeBilgi" class="soluk"></span>
+      </div>
+    </section>
+
+    <aside class="panel" aria-label="Durum">
+      <section class="durum-kart" id="durumKart" aria-live="polite">
+        <div class="durum-ust">
+          <span class="etiket">Vardiyacı</span>
+          <span id="seviyeRozet" class="rozet" data-seviye="0">Normal</span>
+        </div>
+        <div class="durus-satir">
+          <span id="durusRenk" class="renk-isaret"></span>
+          <span id="durusYazi" class="durus-buyuk">—</span>
+        </div>
+        <p id="nedenYazi" class="neden">&nbsp;</p>
+        <dl class="sayaclar">
+          <div><dt>Hareketsiz</dt><dd id="hareketsizYazi" class="sayi">00:00</dd></div>
+          <div><dt>Baş eğik</dt><dd id="basYazi" class="sayi">—</dd></div>
+          <div class="genis-hucre">
+            <dt>Aktivite <span class="soluk">(çizgi = eşik)</span></dt>
+            <dd><div class="aktivite-cubuk"><span id="aktiviteDolgu"></span><i></i></div></dd>
+          </div>
+        </dl>
+        <button id="onayBtn" type="button" class="birincil genis">Onayla · sayaçları sıfırla</button>
+      </section>
+
+      <section class="kart">
+        <h2>Vardiya süreleri</h2>
+        <ul class="sure-listesi" id="sureListesi"></ul>
+        <p class="soluk kucuk" id="toplamYazi">Toplam 00:00</p>
+      </section>
+
+      <section class="kart">
+        <h2>Kalibrasyon <span id="kalibrasyonDurum" class="cip kucuk">Kurallar kullanılıyor</span></h2>
+        <p class="aciklama">Kamera açısına göre duruşu öğretmek için: kişi gerçekten oturuyorken <em>Oturuyor</em>'a, ayaktayken <em>Ayakta</em>'ya bas. Her basış 3 saniye örnek toplar. En az iki duruşta 10'ar örnek olunca devreye girer ve bu tarayıcıda saklanır.</p>
+        <div class="kalibrasyon-dugmeler" id="kalibrasyonDugmeler">
+          <button type="button" data-etiket="OTURUYOR">Oturuyor <span class="sayi">0</span></button>
+          <button type="button" data-etiket="AYAKTA">Ayakta <span class="sayi">0</span></button>
+          <button type="button" data-etiket="EGILMIS">Eğilmiş <span class="sayi">0</span></button>
+        </div>
+        <button id="kalibrasyonSifirla" type="button" class="sade">Kalibrasyonu sil</button>
+      </section>
+
+      <details class="kart" id="ayarlarKart">
+        <summary><h2>Eşikler ve ayarlar</h2></summary>
+        <div class="ayarlar">
+          <fieldset>
+            <legend>Hareketsizlik (saniye)</legend>
+            <label>Dikkat <input type="number" min="5" max="1800" step="5" data-ayar="hareketsizDikkat"></label>
+            <label>Alarm <input type="number" min="10" max="3600" step="5" data-ayar="hareketsizAlarm"></label>
+            <label>Kaptan çağrısı (alarmdan sonra) <input type="number" min="10" max="1800" step="5" data-ayar="kaptanEk"></label>
+            <label>Ayakta çarpanı <input type="number" min="1" max="5" step="0.5" data-ayar="ayaktaCarpani"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Baş eğilmesi</legend>
+            <label>Dikkat (sn) <input type="number" min="5" max="600" step="5" data-ayar="basDikkat"></label>
+            <label>Alarm (sn) <input type="number" min="5" max="1200" step="5" data-ayar="basAlarm"></label>
+            <label>Eşik (omuz genişliği) <input type="number" min="0.1" max="1.5" step="0.05" data-ayar="basEsik"></label>
+          </fieldset>
+          <fieldset>
+            <legend>Diğer</legend>
+            <label>Bölge boş uyarısı (sn) <input type="number" min="10" max="3600" step="10" data-ayar="bosUyari"></label>
+            <label>Hareket eşiği <input type="number" min="0.2" max="5" step="0.1" data-ayar="hareketEsik"></label>
+            <label>Analiz hızı (kare/sn) <input type="number" min="2" max="30" step="1" data-ayar="analizFps"></label>
+            <label>Model
+              <select data-ayar="model">
+                <option value="lite">Hafif (hızlı)</option>
+                <option value="full">Tam (önerilen)</option>
+                <option value="heavy">Ağır (en doğru, yavaş)</option>
+              </select>
+            </label>
+            <label class="onay"><input type="checkbox" data-ayar="yakinlas"> Vardiya bölgesine yakınlaştır</label>
+            <label class="onay"><input type="checkbox" data-ayar="kontrast"> IR kontrast iyileştirme</label>
+            <label class="onay"><input type="checkbox" data-ayar="ses"> Sesli alarm</label>
+            <label class="onay"><input type="checkbox" data-ayar="tumIskeletler"> Diğer kişilerin iskeletini göster</label>
+          </fieldset>
+          <button id="ayarSifirla" type="button" class="sade">Varsayılanlara dön</button>
+        </div>
+      </details>
+
+      <details class="kart">
+        <summary><h2>Teşhis</h2></summary>
+        <pre id="teshis" class="teshis">—</pre>
+      </details>
+    </aside>
+  </main>
+
+  <section class="alt-bolum" aria-label="Zaman çizelgesi ve kayıtlar">
+    <div class="kart cizelge-kart">
+      <div class="cizelge-baslik">
+        <h2>Zaman çizelgesi</h2>
+        <ul class="lejant" id="lejant"></ul>
+      </div>
+      <div class="cizelge-kap" id="cizelgeKap">
+        <canvas id="cizelge" aria-label="Duruş, uyarı ve aktivite zaman çizelgesi" role="img"></canvas>
+        <div id="ipucu" class="ipucu" hidden></div>
+      </div>
+    </div>
+
+    <div class="alt-izgara">
+      <div class="kart">
+        <div class="kart-baslik">
+          <h2>Olay kaydı</h2>
+          <label class="onay soluk"><input type="checkbox" id="durusOlaylariGoster"> Duruş değişimlerini göster</label>
+        </div>
+        <ol id="olayListesi" class="olay-listesi"><li class="soluk">Henüz olay yok.</li></ol>
+      </div>
+      <div class="kart">
+        <h2>Vardiya raporu</h2>
+        <div class="rapor-form">
+          <label>Gemi <input type="text" id="raporGemi" autocomplete="off"></label>
+          <label>Vardiya <input type="text" id="raporVardiya" placeholder="ör. 00–04" autocomplete="off"></label>
+          <label>Vardiya zabiti <input type="text" id="raporZabit" autocomplete="off"></label>
+          <label class="tam">Not <textarea id="raporNot" rows="2"></textarea></label>
+        </div>
+        <div class="cubuk">
+          <button id="raporBtn" type="button" class="birincil">Raporu aç (yazdır / PDF)</button>
+          <button id="csvOrnekBtn" type="button">CSV · saniyelik</button>
+          <button id="csvOlayBtn" type="button">CSV · olaylar</button>
+          <button id="oturumSifirlaBtn" type="button" class="sade">Oturumu sıfırla</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="dip">
+    <p>Bu bir test aracıdır. SOLAS gereği zorunlu olan BNWAS'ın yerine geçmez. Mürettebat izleme konusunda bilgilendirilmeli ve onayı alınmalıdır.</p>
+    <p><a href="https://github.com/semihuzel/kopru-vardiya-izleme">Kaynak kod ve kayıtlar</a></p>
+  </footer>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
