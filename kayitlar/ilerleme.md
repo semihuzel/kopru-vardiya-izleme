@@ -10,3 +10,9 @@
   - Kamera eğik açılı, oturan kişi net, pose yaklaşımı umut verici.
   - Kadrajda ikinci kişi var: vardiyacı bölgesi (ROI) gerekli.
   - **Sıradaki:** NVR'dan doğrudan dışa aktarılmış 10–15 dk'lık kayıtlar.
+- **Test paneli (Aşama 1)** yazıldı: `web/`. Video dosyası / kamera / ekran paylaşımı, MediaPipe Pose, vardiya ve koltuk bölgesi çizimi, bölgeye yakınlaştırma, duruş kalibrasyonu, kademeli uyarı + sesli alarm, zaman çizelgesi, olay kaydı, yazdırılabilir rapor, CSV.
+  - Çekirdek modüller için 18 birim testi (`npm test`). Testler bölge boşken uyarının iki kez kaydedildiği bir hatayı yakaladı, düzeltildi.
+  - Uçtan uca deneme (örnek video + taklit model): akış hatasız. Elde tutulan telefon videosunda tüm kare sallandığı için hareket hep yüksek çıkıyordu. **Tüm kare değişimini kişiden çıkaran düzeltme** eklendi.
+  - Model kişiyi birkaç kare kaçırınca hareketsizlik sayacının sıfırlanması engellendi.
+  - Repo herkese açık yapıldı, GitHub Pages + Actions (önce test, sonra yayın) kuruldu.
+  - **Sıradaki:** NVR'dan doğrudan alınmış kayıtlarla duruş doğruluğunu ve eşikleri ölçmek.

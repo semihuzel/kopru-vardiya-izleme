@@ -21,3 +21,20 @@ Her karar: tarih, karar, gerekçe, alternatifler.
 - **Karar:** Kurulumda çizilen bölge (ROI) içindeki takip edilen kişi vardiyacı sayılır. Duruş sınıflarına "EĞİLMİŞ/DİĞER" eklendi.
 - **Gerekçe:** İlk örnek videoda kadrajda ikinci kişi var ve vardiyacı bir ara eğilip çömeliyor.
 - **Ek:** Kamera eğik açılı çıktı; pose (iskelet) tabanlı duruş tespiti birincil yöntem.
+
+### 2026-12-06 — Önce tarayıcıda çalışan test paneli
+- **Karar:** İşlem hattı önce MediaPipe Pose ile tarayıcıda çalışan bir test paneli olarak yazıldı ve GitHub Pages'te yayınlandı.
+- **Gerekçe:** Kaptan ve kullanıcı kurulum yapmadan, kendi kayıtlarıyla deneyebilir. Görüntü cihazdan çıkmaz. DersNabzı'da aynı yöntem işe yaradı.
+- **Alternatif:** Doğrudan Python + RTSP. Gerçek kayıt ve kamera bilgisi gelmeden erken bulundu.
+
+### 2026-12-06 — Repo herkese açık
+- **Karar:** Ücretsiz planda Pages yalnızca açık repolarda çalıştığı için repo herkese açık yapıldı (kullanıcı onayıyla).
+- **Koşul:** Hiçbir görüntü veya kişisel veri repoya girmez (`.gitignore`).
+
+### 2026-12-06 — Analiz çekirdeği tarayıcıdan bağımsız
+- **Karar:** Takip, duruş, dikkat ve kayıt mantığı `web/js/core/` altında saf JS. Node ile test ediliyor.
+- **Gerekçe:** Eşik ve kural değişiklikleri arayüz olmadan doğrulanabilir. İleride kalıcı sürümde aynı davranış referans alınır.
+
+### 2026-12-06 — Kişi tespit edilemediğinde sayaç durmaz
+- **Karar:** Vardiyacı birkaç kare tespit edilemezse "mevcut" sayılmaya devam eder ve hareketsizlik sayacı işler. "Görünmüyor" ancak 2,5 sn kesintisiz sürerse kesinleşir.
+- **Gerekçe:** Uyuklayan kişinin iskeleti daha zor tespit edilir. Tek karelik kaçırma sayacı sıfırlamamalı.
